@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منظومة المرشد التربوي الذكية 2026</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700&display=swap');
+
+        :root {
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --primary: #2563eb;
+            --secondary: #475569;
+            --accent: #0ea5e9;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+        }
+
+        body {
+            font-family: 'Tajawal', sans-serif;
+            background-color: var(--bg);
+            color: #1e293b;
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container { max-width: 1200px; margin: 0 auto; }
+
+        header { text-align: center; margin-bottom: 30px; }
+        header h1 { color: var(--primary); font-size: 2.2rem; margin-bottom: 5px; }
+        header p { color: var(--secondary); margin-top: 0; }
+
+        /* شبكة البطاقات الرئيسية */
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 18px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+            transition: 0.3s;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+        }
+
+        .card:hover { transform: translateY(-8px); box-shadow: 0 10px 15px -3px rgba(37, 99, 235, 0.1); border-color: var(--primary); }
+        .card-icon { font-size: 3rem; margin-bottom: 15px; display: block; }
+        .card-title { font-weight: 700; color: var(--primary); font-size: 1.1rem; }
+
+        /* واجهة السجل */
+        .record-view { display: none; background: white; border-radius: 20px; padding: 30px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); }
+        .active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+
+        .btn-back { background: #64748b; color: white; border: none; padding: 10px 20px; border-radius: 10px; cursor: pointer; margin-bottom: 20px; font-weight: bold; }
+
+        .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 15px; margin-bottom: 25px; }
+        .field-group { display: flex; flex-direction: column; }
+        .full-row { grid-column: 1 / -1; }
+
+        label { font-weight: 700; font-size: 0.9rem; margin-bottom: 6px; color: var(--secondary); }
+        input, select, textarea { 
+            padding: 12px; border: 1px solid #cbd5e1; border-radius: 10px; 
+            font-family: 'Tajawal', sans-serif; font-size: 0.95rem; background: #fcfcfc;
+        }
+        input:focus { border-color: var(--primary); outline: none; background: #fff; }
+
+        .section-header { grid-column: 1 / -1; background: #f1f5f9; padding: 10px 15px; border-radius: 8px; color: var(--primary); font-weight: bold; margin-top: 10px; }
+
+        .actions { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-save { background: var(--success); color: white; border: none; padding: 15px; border-radius: 12px; font-weight: bold; flex: 2; cursor: pointer; }
+        .btn-print { background: var(--primary); color: white; border: none; padding: 15px; border-radius: 12px; font-weight: bold; flex: 1; cursor: pointer; }
+
+        /* الجدول */
+        .table-wrap { overflow-x: auto; margin-top: 30px; }
+        table { width: 100%; border-collapse: collapse; min-width: 800px; }
+        th { background: #f8fafc; color: var(--secondary); padding: 12px; text-align: center; border-bottom: 2px solid #e2e8f0; font-size: 0.85rem; }
+        td { padding: 12px; text-align: center; border-bottom: 1px solid #f1f5f9; font-size: 0.85rem; }
+        .alert-row { background: #fffbeb !important; border-right: 4px solid var(--warning); }
+
+        @media print { .no-print { display: none !important; } .record-view { box-shadow: none; padding: 0; } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header class="no-print">
+        <h1>المرشد التربوي الذكي</h1>
+        <p>النسخة الرسمية المعتمدة - ترتيب السجلات الكامل</p>
+    </header>
+
+    <div id="dashboard" class="dashboard no-print"></div>
+
+    <div id="record-view" class="record-view">
+        <button class="btn-back no-print" onclick="location.reload()">🏠 الرئيسية</button>
+        
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;" class="no-print">
+            <h2 id="view-title" style="margin:0; color:var(--primary);"></h2>
+            <div>
+                <label>📅 تاريخ المتابعة:</label>
+                <input type="date" id="sysDate" onchange="loadTable(currentIdx)">
+            </div>
+        </div>
+
+        <div id="form-container" class="form-grid no-print"></div>
+
+        <div class="actions no-print">
+            <button onclick="saveData()" class="btn-save">💾 حفظ في السجل</button>
+            <button onclick="window.print()" class="btn-print">🖨️ طباعة</button>
+        </div>
+
+        <div class="table-wrap">
+            <table id="main-table">
+                <thead id="t-head"></thead>
+                <tbody id="t-body"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const recordsInfo = [
+        { name: "سجل الحالة", icon: "📑" },
+        { name: "سجل مفتاح الحالة", icon: "🔑" },
+        { name: "سجل المتفوقين والموهوبين", icon: "🌟" },
+        { name: "سجل الطلبة المتأخرين دراسياً", icon: "📉" },
+        { name: "سجل الطلبة الغائبين", icon: "🏃‍♂️" },
+        { name: "سجل الحالة الصحية", icon: "🏥" },
+        { name: "سجل فاقدي الوالدين", icon: "🏠" },
+        { name: "سجل الإرشاد الفردي والجمعي", icon: "🗣️" },
+        { name: "سجل الخطة السنوية", icon: "📅" },
+        { name: "الخطة اليومية", icon: "📝" },
+        { name: "سجل النشاط اليومي", icon: "⚡" },
+        { name: "سجل الفعاليات", icon: "📊" }
+    ];
+
+    let currentIdx = -1;
+    document.getElementById('sysDate').valueAsDate = new Date();
+
+    const dbDiv = document.getElementById('dashboard');
+    recordsInfo.forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `<span class="card-icon">${item.icon}</span><span class="card-title">${item.name}</span>`;
+        card.onclick = () => openRecord(i);
+        dbDiv.appendChild(card);
+    });
+
+    function openRecord(idx) {
+        currentIdx = idx;
+        document.getElementById('dashboard').style.display = 'none';
+        document.getElementById('record-view').classList.add('active');
+        document.getElementById('view-title').innerText = recordsInfo[idx].name;
+        buildForm(idx);
+        loadTable(idx);
+    }
+
+    function buildForm(idx) {
+        const container = document.getElementById('form-container');
+        let h = '';
+        const input = (lbl, id, type="text", opts=[], full=false) => {
+            let field = `<input type="${type}" id="f_${id}" class="val">`;
+            if(type==="textarea") field = `<textarea id="f_${id}" class="val" rows="2"></textarea>`;
+            if(type==="select") field = `<select id="f_${id}" class="val">${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
+            if(type==="file") field = `<input type="file" id="f_${id}" class="val" accept="image/*" capture="environment">`;
+            return `<div class="field-group ${full?'full-row':''}"><label>${lbl}</label>${field}</div>`;
+        };
+
+        const header = (txt) => `<div class="section-header">${txt}</div>`;
+
+        if(idx === 0) { // سجل الحالة
+            h = header("1- معلومات الهوية") + input("أ- رمز الطالب","c1") + input("ب- تاريخ الولادة","c2","date") + input("ت- رمز ولي الأمر","c3") + input("ث- المهنة","c4") + input("ج- عدد أفراد الأسرة","c5") + input("ح- عدد الإخوة","c6") + input("خ- ترتيب الطالب","c7") + input("د- يعيش مع","c8","select",["الوالدين","الوالد","الوالدة","أخرى"]) +
+                header("2- تسجيل الحالة") + input("تاريخ التسجيل","c9","date") + input("مصدر الحالة","c10","select",["ذاتية","الأسرة","المدير","المعلم","المرشد","آخرون"]) +
+                header("3- نوع الحالة") + input("نوع الحالة","c11","select",["نفسية","تربوية","سوء تكيف اجتماعي","سوء تكيف أسري","صحية","مادية"]) +
+                header("4- المراجعات") + input("المرة 1","c12","date") + input("المرة 2","c13","date") + input("المرة 3","c14","date") + input("المرة 4","c15","date") +
+                header("5- الحالة") + input("أ- تاريخ الحالة الأولى","c16","date") + input("ب- موجز الحالة","c17","textarea", [], true) +
+                header("6- البرنامج العلاجي") + input("أ- الهدف","c18","textarea", [], true) + input("ب- الإجراءات","c19","textarea", [], true) +
+                header("7- المتابعة") + input("أ- ملاحظات المتابعة","c20","textarea", [], true) + input("ب- اليوم والتاريخ","c21","date") +
+                header("8- النهاية") + input("تاريخ انتهاء الحالة","c22","date") + input("عدد الجلسات","c23");
+        }
+        else if(idx === 1) { // مفتاح الحالة
+            h = input("1- الرمز","k1")+input("2- اسم الطالب","k2")+input("3- الصف والشعبة","k3")+input("4- نوع الحالة","k4")+input("5- تاريخ المراجعة","k5","date")+input("6- الملاحظات","k6","textarea", [], true);
+        }
+        else if(idx === 2) { // المتفوقين
+            h = input("1- اسم الطالب","t1")+input("2- صورة الطالب","t2","file")+input("3- الصف والشعبة","t3")+input("4- العنوان","t4")+input("5- نوع الموهبة","t5")+input("6- خدمات المرشد","t6","textarea", [], true)+input("7- التوجيه المهني","t7","textarea", [], true)+input("8- المشكلات","t8","textarea", [], true)+input("9- السلوك التوافقي","t9","textarea", [], true)+input("10- الإجراءات","t10","textarea", [], true)+input("11- التقويم والمتابعة","t11","date");
+        }
+        else if(idx === 3) { // المتأخرين
+            h = input("1- اسم الطالب","d1")+input("2- الصف والشعبة","d2")+input("3- نوع التأخر","d3")+input("4- سبب التأخر","d4","textarea", [], true)+input("5- الإجراءات","d5","textarea", [], true)+input("6- التقويم والمتابعة","d6","date");
+        }
+        else if(idx === 4) { // الغائبين
+            h = input("1- اسم الطالب","g1")+input("2- الصف والشعبة","g2")+input("3- نوع الغياب","g3","select",["هروب","تأخر","عذر","بدون عذر"])+input("4- سبب الغياب","g4","textarea")+input("5- الإجراءات","g5","textarea")+input("6- التقويم والمتابعة","g6","date");
+        }
+        else if(idx === 5) { // الصحية
+            h = input("1- اسم الطالب","h1")+input("2- صورة الطالب","h2","file")+input("3- الصف والشعبة","h3")+input("4- العنوان","h4")+input("5- الهاتف","h5")+input("6- نوع المرض","h6")+input("7- تطور المرض","h7","textarea", [], true)+input("8- الإجراءات","h8","textarea", [], true)+input("9- التقويم والمتابعة","h9","date");
+        }
+        else if(idx === 6) { // فاقدي الوالدين
+            h = input("1- اسم الطالب","p1")+input("2- صورة الطالب","p2","file")+input("3- الصف والشعبة","p3")+input("4- العنوان","p4")+input("5- نوع الفقدان","p5","select",["طلاق","وفاة","هجر","استشهاد","أخرى"])+input("6- الطالب يعيش مع","p6")+input("7- ولي الأمر","p7")+input("8- المستوى العلمي قبل","p8")+input("9- المستوى العلمي بعد","p9")+input("10- سلوك الطالب","p10","textarea", [], true)+input("11- الإجراءات","p11","textarea", [], true)+input("12- التقويم والمتابعة","p12","date");
+        }
+        else if(idx === 7) { // الإرشاد
+            h = input("1- عنوان الجلسة","i1")+input("2- الهدف العام","i2","textarea", [], true)+input("3- الأهداف الخاصة","i3","textarea", [], true)+input("4- الأنشطة والاستراتيجيات","i4","textarea", [], true)+input("5- المستفيد","i5")+input("6- تاريخ الجلسة","i6","date")+input("7- التقويم والمتابعة","i7","textarea", [], true);
+        }
+        else if(idx === 8) { // الخطة السنوية
+            ["أيلول","تشرين الأول","تشرين الثاني","كانون الأول","كانون الثاني","شباط","آذار","نيسان","أيار"].forEach((m,j)=> h+=input(`خطة شهر ${m}`,`m${j+1}`,"textarea"));
+            h += input("10- إضافة ملف الخطة","plan_file","file");
+        }
+        else if(idx === 9) { // الخطة اليومية
+            h = input("1- اليوم","dy1")+input("2- التاريخ","dy2","date")+input("3- النشاط","dy3","textarea", [], true)+input("4- الهدف","dy4","textarea", [], true)+input("5- الإجراءات","dy5","textarea", [], true)+input("6- الوقت","dy6")+input("7- المسؤول عن التنفيذ","dy7");
+        }
+        else if(idx === 10) { // النشاط اليومي
+            h = input("1- اليوم","ac1")+input("2- التاريخ","ac2","date")+input("3- النشاط","ac3","textarea", [], true)+input("4- الإجراءات","ac4","textarea", [], true)+input("5- الوقت","ac5")+input("6- المسؤول عن التنفيذ","ac6");
+        }
+        else if(idx === 11) { // سجل الفعاليات
+            h = input("1- التقرير الفصلي (ملف)","f1","file")+input("2- البحث السنوي (ملف)","f2","file")+input("3- تقارير أخرى (ملف)","f3","file");
+        }
+
+        container.innerHTML = h;
+    }
+
+    async function saveData() {
+        const fields = document.querySelectorAll('.val');
+        let entry = { id: Date.now() };
+        for(let f of fields) {
+            const label = f.previousElementSibling.innerText;
+            if(f.type === 'file') entry[label] = f.files[0] ? await toB64(f.files[0]) : '';
+            else entry[label] = f.value;
+        }
+        let data = JSON.parse(localStorage.getItem('edu_v7_'+currentIdx) || '[]');
+        data.push(entry);
+        localStorage.setItem('edu_v7_'+currentIdx, JSON.stringify(data));
+        alert("✅ تم الحفظ بنجاح");
+        loadTable(currentIdx);
+    }
+
+    function loadTable(idx) {
+        const data = JSON.parse(localStorage.getItem('edu_v7_'+idx) || '[]');
+        const head = document.getElementById('t-head');
+        const body = document.getElementById('t-body');
+        const checkDate = new Date(document.getElementById('sysDate').value);
+        body.innerHTML = '';
+        if(!data.length) { head.innerHTML = "<tr><th>السجل فارغ</th></tr>"; return; }
+
+        const keys = Object.keys(data[0]).filter(k => k !== 'id');
+        head.innerHTML = "<tr>" + keys.map(k=>`<th>${k}</th>`).join('') + "<th>حذف</th></tr>";
+
+        data.forEach(row => {
+            const tr = document.createElement('tr');
+            let isAlert = false;
+            keys.forEach(k => {
+                if(row[k] && /^\d{4}-\d{2}-\d{2}$/.test(row[k])) {
+                    if(new Date(row[k]) <= checkDate) isAlert = true;
+                }
+            });
+            if(isAlert) tr.className = 'alert-row';
+
+            let rowContent = "";
+            keys.forEach(k => {
+                if(row[k] && row[k].startsWith('data:image')) rowContent += `<td><img src="${row[k]}" style="width:45px; height:45px; border-radius:8px;"></td>`;
+                else rowContent += `<td>${row[k] || '-'}</td>`;
+            });
+            rowContent += `<td><button onclick="delRow(${row.id})" style="color:var(--danger); background:none; border:none; cursor:pointer; font-size:1.2rem;">🗑️</button></td>`;
+            tr.innerHTML = rowContent;
+            body.appendChild(tr);
+        });
+    }
+
+    function delRow(id) {
+        if(!confirm("حذف هذا السطر؟")) return;
+        let data = JSON.parse(localStorage.getItem('edu_v7_'+currentIdx));
+        localStorage.setItem('edu_v7_'+currentIdx, JSON.stringify(data.filter(x=>x.id!==id)));
+        loadTable(currentIdx);
+    }
+
+    function toB64(file) {
+        return new Promise(res => {
+            const r = new FileReader(); r.onload = e => res(e.target.result); r.readAsDataURL(file);
+        });
+    }
+</script>
+</body>
+</html>
